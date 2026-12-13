@@ -1,0 +1,47 @@
+# ==========================================
+# macOS System Files
+# ==========================================
+.DS_Store
+.AppleDouble
+.LSOverride
+._*
+.Spotlight-V100
+.Trashes
+
+# ==========================================
+# Python Virtual Environment & Cache
+# ==========================================
+.venv/
+venv/
+env/
+__pycache__/
+*.py[cod]
+*$py.class
+.Python
+
+# ==========================================
+# Jupyter Notebook Checkpoints
+# ==========================================
+.ipynb_checkpoints/
+*/.ipynb_checkpoints/*
+
+# ==========================================
+# Large Datasets (Raw & Processed CSVs)
+# ==========================================
+Data/
+data/
+*.csv
+
+# ==========================================
+# Credentials, Secrets & Logs
+# ==========================================
+.env
+.env.*
+*.log
+
+# ==========================================
+# Editor & Temporary Files
+# ==========================================
+.vscode/
+.idea/
+~$*

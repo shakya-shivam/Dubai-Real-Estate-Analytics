@@ -1,0 +1,161 @@
+// ============================================================================
+// Dubai Real Estate Analytics - DAX Measures Library
+// Organized by dashboard page and analytical domain for Power BI (_Measures)
+// ============================================================================
+
+
+// ============================================================================
+// 1. CORE KPIs & OVERVIEW PAGE
+// ============================================================================
+
+// Total value of all real estate transactions (AED)
+Total Market Value =
+SUM('public fact_transactions'[actual_worth])
+
+// Total count of recorded transactions
+Total Transactions =
+COUNTROWS('public fact_transactions')
+
+// Average transaction value per deal (AED)
+Avg Deal Price =
+DIVIDE([Total Market Value], [Total Transactions], 0)
+
+// Percentage of transactions involving off-plan properties (slicer-safe)
+Off-Plan Share % =
+VAR OffPlanDeals =
+    CALCULATE(
+        [Total Transactions],
+        KEEPFILTERS('public dim_trans_type'[reg_type_en] = "Off-Plan Properties")
+    )
+RETURN
+    DIVIDE(OffPlanDeals + 0, [Total Transactions], 0)
+
+
+// ============================================================================
+// 2. AREAS PAGE (GEOGRAPHIC INTELLIGENCE)
+// ============================================================================
+
+// Count of distinct areas with active transactions
+Total Active Areas =
+DISTINCTCOUNT('public fact_transactions'[area_id])
+
+// Weighted average price per square meter (AED / Sq.m)
+Avg Price per Sqm =
+DIVIDE([Total Market Value], SUM('public fact_transactions'[procedure_area]), 0)
+
+// Highest-value area dynamically evaluated under current filter context
+Top Performing Area =
+VAR TopArea =
+    TOPN(1, VALUES('public dim_area'[area_name_en]), [Total Market Value], DESC)
+RETURN
+    CONCATENATEX(TopArea, 'public dim_area'[area_name_en], ", ")
+
+// Individual area's share of total selected market value
+Area Market Share % =
+DIVIDE(
+    [Total Market Value],
+    CALCULATE([Total Market Value], ALLSELECTED('public dim_area')),
+    0
+)
+
+// Combined market value concentration of the top 5 performing areas
+Top 5 Areas Share % =
+VAR Top5Value =
+    CALCULATE(
+        [Total Market Value],
+        TOPN(5, ALLSELECTED('public dim_area'[area_name_en]), [Total Market Value], DESC)
+    )
+VAR AllAreasValue =
+    CALCULATE(
+        [Total Market Value],
+        ALLSELECTED('public dim_area')
+    )
+RETURN
+    DIVIDE(Top5Value, AllAreasValue, 0)
+
+
+// ============================================================================
+// 3. PROPERTIES PAGE (PROPERTY & INVENTORY MIX)
+// ============================================================================
+
+// Percentage of deals classified under residential usage
+Residential Share % =
+VAR ResDeals =
+    CALCULATE(
+        [Total Transactions],
+        'public dim_property'[property_usage_en] = "Residential"
+    )
+RETURN
+    DIVIDE(ResDeals, [Total Transactions], 0)
+
+// Percentage of transacted properties that include dedicated parking
+Parking Share % =
+VAR WithParking =
+    CALCULATE(
+        [Total Transactions],
+        'public dim_property'[has_parking] = 1
+    )
+RETURN
+    DIVIDE(WithParking, [Total Transactions], 0)
+
+// Leading property sub-type by market value (excluding unspecified entries)
+Top Property Sub-Type =
+VAR TopSubType =
+    TOPN(
+        1,
+        FILTER(
+            VALUES('public dim_property'[property_sub_type_en]),
+            'public dim_property'[property_sub_type_en] <> "Not Specified"
+                && NOT(ISBLANK('public dim_property'[property_sub_type_en]))
+        ),
+        [Total Market Value],
+        DESC
+    )
+RETURN
+    CONCATENATEX(TopSubType, 'public dim_property'[property_sub_type_en], ", ")
+
+// Average transacted property area in square meters
+Avg Property Size (Sq.m) =
+AVERAGE('public fact_transactions'[procedure_area])
+
+
+// ============================================================================
+// 4. PROJECTS PAGE (PROJECT & DEVELOPER INTELLIGENCE)
+// ============================================================================
+
+// Count of distinct registered projects (excluding standalone/unassigned deals)
+Total Active Projects =
+CALCULATE(
+    DISTINCTCOUNT('public fact_transactions'[project_number]),
+    'public fact_transactions'[project_number] <> -1,
+    NOT(ISBLANK('public fact_transactions'[project_number]))
+)
+
+// Total market value generated strictly by registered development projects
+Project Market Value =
+CALCULATE(
+    [Total Market Value],
+    'public fact_transactions'[project_number] <> -1,
+    NOT(ISBLANK('public fact_transactions'[project_number]))
+)
+
+// Share of total market value attributable to registered projects
+Project-Backed Share % =
+DIVIDE([Project Market Value], [Total Market Value], 0)
+
+// Highest-value registered project under current filter context
+Top Performing Project =
+VAR TopProj =
+    TOPN(
+        1,
+        FILTER(
+            VALUES('public dim_project'[project_name_en]),
+            'public dim_project'[project_name_en] <> "Standalone / No Project"
+                && 'public dim_project'[project_name_en] <> "Not Specified"
+                && NOT(ISBLANK('public dim_project'[project_name_en]))
+        ),
+        [Project Market Value],
+        DESC
+    )
+RETURN
+    CONCATENATEX(TopProj, 'public dim_project'[project_name_en], ", ")
